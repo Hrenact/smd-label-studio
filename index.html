@@ -57,6 +57,7 @@
         <section id="settings-panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
           <form id="settings-form">
             <div class="settings-section"><div class="section-heading"><h2>纸张与排版</h2><span class="chip" id="paper-badge">A4 · 纵向</span></div><p class="muted small" id="paper-description">210 × 297 mm · 整张不干胶，打印后裁切</p>
+              <button type="button" id="paper-cuts-open" class="text-button paper-cuts-open">纸张裁切模板 <span aria-hidden="true">↗</span></button>
               <div class="fields"><label class="full">纸张大小<select name="paperSize" id="paper-size"><option value="custom">自定义</option><option value="A4" selected>A4 · 210 × 297 mm</option><option value="B5">B5 · 176 × 250 mm</option><option value="A5">A5 · 148 × 210 mm</option><option value="B6">B6 · 125 × 176 mm</option><option value="B7">B7 · 88 × 125 mm</option></select></label>
                 <div class="full fields" id="custom-paper-fields" hidden><label>纸张宽度 <span class="unit">mm</span><input name="customWidth" type="number" min="20" max="2000" step="0.1" value="210" required disabled></label><label>纸张高度 <span class="unit">mm</span><input name="customHeight" type="number" min="20" max="2000" step="0.1" value="297" required disabled></label><p class="full small muted paper-size-help">宽高支持 20–2000 mm；宽大于高时按横向打印。</p></div>
                 <p class="full small muted paper-size-help">B 系列采用 ISO 尺寸。</p><label class="full">排版方式<select name="layout"><option value="page">按宽度分页面 · 便于裁切</option><option value="row">每行一种宽度</option><option value="mixed">混合宽度 · 保持清单顺序</option></select></label><label class="full">生成标签<select name="labelMode"><option value="both">前端小标签 + 顶部长条</option><option value="front">仅前端小标签</option><option value="strip">仅顶部长条</option></select></label><label>左右边距 <span class="unit">mm</span><input name="marginX" type="number" min="3" max="40" step="0.5" required></label><label>上下边距 <span class="unit">mm</span><input name="marginY" type="number" min="5" max="40" step="0.5" required></label><label>裁切间距 <span class="unit">mm</span><input name="gutter" type="number" min="0" max="3" step="0.05" required></label><label>字号倍率<input name="fontScale" type="number" min="0.7" max="1.4" step="0.05" required></label></div>
@@ -81,6 +82,22 @@
   </div>
   <dialog id="import-dialog" class="dialog"><form method="dialog" class="dialog-top"><h2>导入元件清单</h2><button class="icon-button" aria-label="关闭导入窗口">×</button></form><p class="muted">CSV、Excel 或工程 JSON。也可以直接粘贴表格。</p><div id="file-drop" class="file-drop"><label for="import-file"><strong>选择文件，或拖到这里</strong><span>CSV / TSV / XLSX / JSON · 最大 20 MB</span></label><input id="import-file" type="file" accept=".csv,.tsv,.xlsx,.xlsm,.json"></div><details id="paste-details"><summary>从 Excel / 表格粘贴</summary><label class="sr-only" for="paste-input">包含表头的表格数据</label><textarea id="paste-input" rows="5" placeholder="kind,value,footprint,sku,feeder,copies&#10;R,10k,0603,C25804,8,1"></textarea><button type="button" id="parse-paste" class="button">读取粘贴内容</button></details><button type="button" id="download-template" class="text-button">下载示例 CSV 模板</button><div id="import-result" hidden><h3 id="import-summary"></h3><div id="import-preview" class="import-preview"></div><fieldset id="import-mode"><legend>导入方式</legend><label><input type="radio" name="import-mode" value="append" checked>追加到现有清单</label><label><input type="radio" name="import-mode" value="replace">替换现有清单</label></fieldset></div><p id="import-error" class="error-text" role="alert"></p><div class="dialog-actions"><button type="button" id="apply-import" class="button primary" disabled>导入</button></div></dialog>
   <dialog id="print-dialog" class="dialog"><form method="dialog" class="dialog-top"><h2>打印与导出</h2><button class="icon-button" aria-label="关闭打印窗口">×</button></form><div class="print-options"><div><span>纸张</span><strong id="print-paper-name">A4 纵向</strong></div><div><span>缩放</span><strong>100% / 实际大小</strong></div><div><span>页眉页脚</span><strong>关闭</strong></div></div><p class="muted">建议先用普通纸打印，测量 50 mm 校准线，再使用不干胶纸。二维码较小时，请使用高质量打印并试扫。</p><div id="print-summary" class="print-summary"></div><label class="check-row"><input id="print-ack" type="checkbox">已了解二维码提示，继续导出</label><div class="dialog-actions"><button type="button" id="browser-print" class="button">浏览器打印</button><button type="button" id="download-pdf" class="button primary">下载矢量 PDF</button></div><p id="export-status" class="small muted" aria-live="polite"></p></dialog>
+  <dialog id="paper-cuts-dialog" class="dialog paper-cuts-dialog" aria-labelledby="paper-cuts-title">
+    <form method="dialog" class="dialog-top"><h2 id="paper-cuts-title">纸张裁切模板</h2><button class="icon-button" aria-label="关闭裁切模板">×</button></form>
+    <p class="small muted">先在整张纸上打印裁切标记，裁好后，再用小纸张打印标签。</p>
+    <div class="cut-layout">
+      <div class="cut-controls"><fieldset class="cut-presets"><legend>选择裁切方式</legend><div id="cut-presets"></div></fieldset>
+        <label class="check-row cut-lines-option"><input type="checkbox" id="cut-full-lines">显示完整裁切虚线</label>
+        <p class="small muted" id="cut-ink-help">默认只打印纸边短标记，中间留白。</p>
+      </div>
+      <figure class="cut-figure"><div id="cut-diagram" class="cut-diagram"></div><figcaption>裁切示意 · 色块与尺寸文字不打印</figcaption></figure>
+    </div>
+    <div class="cut-info"><strong id="cut-source"></strong><p id="cut-result"></p><p id="cut-size-note" class="small muted"></p></div>
+    <p class="small cut-print-help" id="cut-print-help"></p>
+    <div class="dialog-actions cut-downloads"><button type="button" id="cut-svg" class="button">下载 SVG</button><button type="button" id="cut-pdf" class="button">下载 PDF</button><button type="button" id="cut-print" class="button primary">打印裁切标记</button></div>
+    <div class="cut-next"><span class="small muted">裁切完成后</span><button type="button" id="cut-apply" class="text-button">用 A5 排标签 →</button></div>
+    <p id="cut-status" class="small muted" aria-live="polite"></p>
+  </dialog>
   <div id="toast" class="toast" role="status" hidden><span></span><button id="undo" hidden>撤销</button></div>
   <div id="print-root" aria-hidden="true"></div>
   <noscript>此工具需要启用 JavaScript。</noscript>

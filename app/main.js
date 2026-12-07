@@ -4,10 +4,12 @@ import {FontEngine,esc,renderPart,renderSheet,wrapSVG} from './render.js';
 import {drawSvgToPdf} from './pdf.js';
 import {characterName,removeUnsupportedCharacter} from './characters.js';
 import {attachChoices} from './choices.js';
+import {CUT_PRESETS,cutPlan,renderCutSheet,renderCutDiagram} from './paper-cuts.js';
 
 const $=id=>document.getElementById(id);
 let project=seedProject(),selected='',fonts=null,layout={pages:[],total:0},renderings=new Map(),pageIndex=0,jobError='',undoState=null,importState=null,busy=false;
 let toastTimer,saveTimer,renderTimer,renderPending=false;
+let cutPresetId=null,cutPrintJob=null;
 try {const raw=localStorage.getItem(STORAGE_KEY);if(raw)project=restoreProject(JSON.parse(raw));}catch {setTimeout(()=>toast('上次保存的数据无法读取，已载入示例。原记录会在下一次编辑时更新。',false,12000),500);}
 selected=project.parts[0]?.id||'';
 function current(){return project.parts.find(p=>p.id===selected);}
@@ -62,9 +64,12 @@ function syncPaperUi(){
   $('paper-description').textContent=`${paper.width} × ${paper.height} mm · 整张不干胶，打印后裁切`;
   $('preview-title').textContent=`${paper.name} 打印预览`;
   $('print-paper-name').textContent=custom?`${paper.width} × ${paper.height} mm`:`${paper.name} ${orientation}`;
+  document.documentElement.style.setProperty('--paper-ratio',`${paper.width} / ${paper.height}`);
+  setPrintPaper(cutPrintJob?.paper||paper);
+}
+function setPrintPaper(paper){
   document.documentElement.style.setProperty('--paper-width',paper.width+'mm');
   document.documentElement.style.setProperty('--paper-height',paper.height+'mm');
-  document.documentElement.style.setProperty('--paper-ratio',`${paper.width} / ${paper.height}`);
   $('print-page-style').textContent=`@page{size:${paper.width}mm ${paper.height}mm;margin:0}`;
 }
 function selectPart(id){selected=id;renderList();fillEditor();renderPreview();renderDetail();}
@@ -242,17 +247,66 @@ $('apply-import').addEventListener('click',()=>{
   selected=importState.parts?.[0]?.id||project.parts[0]?.id||'';pageIndex=0;$('project-name').value=project.name;fillEditor();fillSettings();updateProject();$('import-dialog').close();toast('导入完成。',true);activeTab('parts');
 });
 function printWarnings(){return issuesOfJob().filter(i=>i.level==='warning');}
+function selectedCutPlan(){return cutPlan(cutPresetId||CUT_PRESETS[0].id);}
+function updateCutTemplate(){
+  const plan=selectedCutPlan(),{source,target,count}=plan;
+  $('cut-diagram').innerHTML=renderCutDiagram(plan);
+  $('cut-source').textContent=`原纸：${source.name} · ${source.width} × ${source.height} mm`;
+  $('cut-result').textContent=`${count===4?'先横向对半，再分别将两半对半裁切':'沿纸张长边的中点对半裁切'}，得到 ${count} 张 ${target.name}。`;
+  $('cut-size-note').textContent=plan.actualWidth!==target.width||plan.actualHeight!==target.height
+    ?`正中对半的实际尺寸是 ${plan.actualWidth} × ${plan.actualHeight} mm，比标称 ${target.name} 的短边多 0.5 mm；需要精确尺寸时，可再修去这 0.5 mm。`
+    :`裁切后每张 ${plan.actualWidth} × ${plan.actualHeight} mm，B 系列按 ISO 尺寸。`;
+  $('cut-print-help').textContent=`打印时选 ${source.name} 原纸、100% / 实际大小，并关闭页眉页脚。仅打印裁切标记，不包含元件标签。`;
+  $('cut-apply').textContent=`用 ${target.name} 排标签 →`;
+  $('cut-ink-help').textContent=$('cut-full-lines').checked?'完整虚线会穿过纸面，沿线裁切。':'只打印距纸边 5–10 mm 的短标记，中间留白；四等分也保留第二刀的定位标记。';
+  $('cut-status').textContent='';
+}
+$('paper-cuts-open').addEventListener('click',()=>{
+  if(!cutPresetId){const name=paperOf(project.settings).name;cutPresetId=(CUT_PRESETS.find(p=>p.source===name)||CUT_PRESETS.find(p=>p.target===name)||CUT_PRESETS[0]).id;}
+  $('cut-presets').innerHTML=CUT_PRESETS.map(p=>`<label class="cut-preset"><input type="radio" name="cut-preset" value="${p.id}" ${p.id===cutPresetId?'checked':''}><span><strong>${p.source} → ${p.columns*p.rows} 张 ${p.target}</strong><small>${p.columns*p.rows===4?'四等分':'对半切'}</small></span></label>`).join('');
+  updateCutTemplate();$('paper-cuts-dialog').showModal();
+});
+$('cut-presets').addEventListener('change',e=>{if(e.target.name==='cut-preset'){cutPresetId=e.target.value;updateCutTemplate();}});
+$('cut-full-lines').addEventListener('change',updateCutTemplate);
+function cutFilename(extension){return `paper-cut-${selectedCutPlan().id}${$('cut-full-lines').checked?'-dashed':''}.${extension}`;}
+$('cut-svg').addEventListener('click',()=>{
+  download(renderCutSheet(selectedCutPlan(),$('cut-full-lines').checked),'image/svg+xml',cutFilename('svg'));
+  $('cut-status').textContent='已下载实际毫米尺寸的 SVG；打印时保持 100% 比例。';
+});
+$('cut-pdf').addEventListener('click',()=>{
+  try{
+    const plan=selectedCutPlan(),{source}=plan;
+    const pdf=new window.jspdf.jsPDF({unit:'mm',format:[source.width,source.height],orientation:'portrait',compress:true,precision:5});
+    pdf.setProperties({title:`${source.name} to ${plan.count} x ${plan.target.name} - paper cutting guide`,creator:'SMD Label Studio'});
+    const svg=new DOMParser().parseFromString(renderCutSheet(plan,$('cut-full-lines').checked),'image/svg+xml').documentElement;
+    drawSvgToPdf(pdf,svg);download(pdf.output('blob'),'application/pdf',cutFilename('pdf'));
+    $('cut-status').textContent=`已下载 ${source.name} 裁切模板 PDF。打印时选择“实际大小”。`;
+  }catch(error){$('cut-status').textContent='裁切模板导出失败：'+error.message;console.error(error);}
+});
+function makeCutPrintJob(){const plan=selectedCutPlan();return {paper:plan.source,svg:renderCutSheet(plan,$('cut-full-lines').checked)};}
+function finishPrint(){cutPrintJob=null;$('print-root').replaceChildren();setPrintPaper(paperOf(project.settings));}
+$('cut-print').addEventListener('click',()=>{
+  cutPrintJob=makeCutPrintJob();$('paper-cuts-dialog').close();preparePrint();
+  try{window.print();}catch(error){finishPrint();toast('无法打开打印窗口，请下载裁切模板 PDF 后打印。');console.error(error);}
+});
+$('cut-apply').addEventListener('click',()=>{
+  const plan=selectedCutPlan();snapshot();project.settings.paperSize=plan.target.name;pageIndex=0;fillSettings();updateProject();
+  $('paper-cuts-dialog').close();activeTab('settings');toast(`已切换为 ${plan.target.name}，请放入裁好的纸张后打印标签。`,true);
+});
 function printReady(){return canExport()&&(!printWarnings().length||$('print-ack').checked);}
 function updatePrintDialog(){const warnings=printWarnings();$('print-summary').textContent=`${layout.pages.length} 页 ${paperOf(project.settings).name} · ${layout.total} 套标签${warnings.length?' · '+new Set(warnings.map(i=>i.part.id)).size+' 种元件有二维码提示':''}`;$('print-ack').parentElement.hidden=!warnings.length;$('download-pdf').disabled=!printReady();$('browser-print').disabled=!printReady();}
 $('print-open').addEventListener('click',()=>{if(!canExport())return;$('print-ack').checked=false;$('export-status').textContent='';updatePrintDialog();$('print-dialog').showModal();});
 $('print-ack').addEventListener('change',updatePrintDialog);
 function preparePrint(){
+  if($('paper-cuts-dialog').open&&!cutPrintJob)cutPrintJob=makeCutPrintJob();
+  if(cutPrintJob){setPrintPaper(cutPrintJob.paper);$('print-root').innerHTML=`<div class="print-sheet">${cutPrintJob.svg}</div>`;return;}
+  setPrintPaper(paperOf(project.settings));$('print-root').replaceChildren();
   if(!canExport())return;
   $('print-root').innerHTML=layout.pages.map((page,i)=>`<div class="print-sheet">${renderSheet(page,project.settings,renderings,{idPrefix:'print-'+i})}</div>`).join('');
 }
 $('browser-print').addEventListener('click',()=>{if(!printReady())return;preparePrint();$('print-dialog').close();window.print();});
 window.addEventListener('beforeprint',preparePrint);
-window.addEventListener('afterprint',()=>{$('print-root').replaceChildren();});
+window.addEventListener('afterprint',finishPrint);
 $('download-pdf').addEventListener('click',async()=>{
   if(!printReady())return;busy=true;updateExportButtons();$('download-pdf').disabled=true;$('browser-print').disabled=true;
   try{
