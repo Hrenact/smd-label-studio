@@ -1,0 +1,7 @@
+node_modules/
+.cache/
+test-output/
+*.log
+.DS_Store
+.vscode/
+android-scanner/

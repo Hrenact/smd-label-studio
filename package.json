@@ -1,0 +1,19 @@
+{
+  "name": "smd-label-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first label workbench with preset and custom paper sizes for SMD tape magazines",
+  "scripts": {
+    "start": "node scripts/server.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "license": "CC-BY-NC-SA-4.0",
+  "dependencies": {
+    "@bwip-js/generic": "4.11.4",
+    "jspdf": "4.2.1",
+    "opentype.js": "2.0.0",
+    "qrcode-generator": "2.0.4"
+  }
+}
