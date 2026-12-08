@@ -90,8 +90,8 @@ function splitValue(value,fonts,width,size){
 export function renderPart(p,s,fonts){
   const issues=[],t=partText(p),w=p.feeder,f=s.fontScale;
   if(!p.value.trim())issues.push({level:'error',message:'请填写数值 / 型号。'});
-  const color=s.color?(p.color||s.colors[classOf(p.kind)]):'#25313D';
-  const text=(str,box,size,{sourceKeys=[],...opts}={})=>fonts.text(str,box,size*f,{issues,...opts,sources:sourceKeys.map(key=>({key,label:FIELD_LABELS[key],value:p[key]}))});
+  const color=s.monochrome?'#000000':s.color?(p.color||s.colors[classOf(p.kind)]):'#25313D';
+  const text=(str,box,size,{sourceKeys=[],...opts}={})=>fonts.text(str,box,size*f,{issues,...opts,...(s.monochrome?{fill:opts.fill==='#FFFFFF'?'#FFFFFF':'#000000'}:{}),sources:sourceKeys.map(key=>({key,label:FIELD_LABELS[key],value:p[key]}))});
   let front=rect(0,0,w,s.frontLength,'#FFFFFF');
   const band=Math.min(2.95,s.frontLength*.28);
   front+=rect(0,0,w,band,color);
@@ -144,9 +144,9 @@ export function renderSheet(page,s,renderings,{interactive=false,selected='',idP
   for(const cell of page.cells){
     const {x,y,width,height,part}=cell;
     art+=inline?`<g transform="translate(${n(x)} ${n(y)})">${renderings.get(part.id).combined}</g>`:`<use xlink:href="#${ids.get(part.id)}" x="${n(x)}" y="${n(y)}"/>`;
-    if(interactive)art+=`<rect class="label-hit ${selected===part.id?'is-selected':''}" data-part-id="${esc(part.id)}" x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(height)}" fill="transparent" stroke="${selected===part.id?'#178577':'transparent'}" stroke-width="0.3" role="button" tabindex="0" aria-label="编辑 ${esc(part.value)} 标签"/>`;
+    if(interactive)art+=`<rect class="label-hit ${s.monochrome?'monochrome':''} ${selected===part.id?'is-selected':''}" data-part-id="${esc(part.id)}" x="${n(x)}" y="${n(y)}" width="${n(width)}" height="${n(height)}" fill="transparent" stroke="${selected===part.id?(s.monochrome?'#000000':'#178577'):'transparent'}" stroke-width="0.3" role="button" tabindex="0" aria-label="编辑 ${esc(part.value)} 标签"/>`;
   }
-  const line=(x1,y1,x2,y2)=>`<path d="M${n(x1)} ${n(y1)}L${n(x2)} ${n(y2)}" stroke="#65717B" stroke-width="0.15" fill="none"/>`;
+  const line=(x1,y1,x2,y2)=>`<path d="M${n(x1)} ${n(y1)}L${n(x2)} ${n(y2)}" stroke="${s.monochrome?'#000000':'#65717B'}" stroke-width="0.15" fill="none"/>`;
   if(s.marks){
     for(const [rowIndex,row] of page.rowData.entries()){
       const y=row.y;

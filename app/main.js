@@ -54,6 +54,15 @@ function fillSettings(){
   for(const [key,value] of Object.entries(project.settings)){const field=form.elements.namedItem(key);if(field){if(field.type==='checkbox')field.checked=value;else field.value=value;}}
   $('category-colors').innerHTML=Object.entries(project.settings.colors).map(([kind,color])=>`<label><input type="color" data-category="${kind}" value="${color}" aria-label="${kind} 类别颜色">${kind}</label>`).join('');
   syncPaperUi();
+  syncColorUi();
+}
+function syncColorUi(){
+  const monochrome=project.settings.monochrome;
+  $('settings-form').elements.namedItem('color').disabled=monochrome;
+  for(const input of $('category-colors').querySelectorAll('input'))input.disabled=monochrome;
+  $('category-colors').classList.toggle('color-ignored',monochrome);
+  $('field-color').disabled=monochrome;$('reset-part-color').disabled=monochrome;
+  $('part-monochrome-note').hidden=!monochrome;
 }
 function syncPaperUi(){
   const paper=paperOf(project.settings);
@@ -83,6 +92,7 @@ function updateExportButtons(){
 function renderWork(){
   if(!fonts)return;
   syncPaperUi();
+  syncColorUi();
   renderPending=false;
   jobError='';renderings=new Map();
   try{
@@ -270,7 +280,7 @@ $('cut-presets').addEventListener('change',e=>{if(e.target.name==='cut-preset'){
 $('cut-full-lines').addEventListener('change',updateCutTemplate);
 function cutFilename(extension){return `paper-cut-${selectedCutPlan().id}${$('cut-full-lines').checked?'-dashed':''}.${extension}`;}
 $('cut-svg').addEventListener('click',()=>{
-  download(renderCutSheet(selectedCutPlan(),$('cut-full-lines').checked),'image/svg+xml',cutFilename('svg'));
+  download(renderCutSheet(selectedCutPlan(),$('cut-full-lines').checked,project.settings.monochrome),'image/svg+xml',cutFilename('svg'));
   $('cut-status').textContent='已下载实际毫米尺寸的 SVG；打印时保持 100% 比例。';
 });
 $('cut-pdf').addEventListener('click',()=>{
@@ -278,12 +288,12 @@ $('cut-pdf').addEventListener('click',()=>{
     const plan=selectedCutPlan(),{source}=plan;
     const pdf=new window.jspdf.jsPDF({unit:'mm',format:[source.width,source.height],orientation:'portrait',compress:true,precision:5});
     pdf.setProperties({title:`${source.name} to ${plan.count} x ${plan.target.name} - paper cutting guide`,creator:'SMD Label Studio'});
-    const svg=new DOMParser().parseFromString(renderCutSheet(plan,$('cut-full-lines').checked),'image/svg+xml').documentElement;
+    const svg=new DOMParser().parseFromString(renderCutSheet(plan,$('cut-full-lines').checked,project.settings.monochrome),'image/svg+xml').documentElement;
     drawSvgToPdf(pdf,svg);download(pdf.output('blob'),'application/pdf',cutFilename('pdf'));
     $('cut-status').textContent=`已下载 ${source.name} 裁切模板 PDF。打印时选择“实际大小”。`;
   }catch(error){$('cut-status').textContent='裁切模板导出失败：'+error.message;console.error(error);}
 });
-function makeCutPrintJob(){const plan=selectedCutPlan();return {paper:plan.source,svg:renderCutSheet(plan,$('cut-full-lines').checked)};}
+function makeCutPrintJob(){const plan=selectedCutPlan();return {paper:plan.source,svg:renderCutSheet(plan,$('cut-full-lines').checked,project.settings.monochrome)};}
 function finishPrint(){cutPrintJob=null;$('print-root').replaceChildren();setPrintPaper(paperOf(project.settings));}
 $('cut-print').addEventListener('click',()=>{
   cutPrintJob=makeCutPrintJob();$('paper-cuts-dialog').close();preparePrint();

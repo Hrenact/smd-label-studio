@@ -40,9 +40,9 @@ export function cutSegments(plan,fullLines=false){
   return segments;
 }
 
-export function renderCutSheet(plan,fullLines=false){
+export function renderCutSheet(plan,fullLines=false,monochrome=false){
   const {source,target,count}=plan;
-  const paths=cutSegments(plan,fullLines).map(([x1,y1,x2,y2])=>`<path d="M${x1} ${y1}L${x2} ${y2}" fill="none" stroke="#333333" stroke-width="0.2"/>`).join('');
+  const paths=cutSegments(plan,fullLines).map(([x1,y1,x2,y2])=>`<path d="M${x1} ${y1}L${x2} ${y2}" fill="none" stroke="${monochrome?'#000000':'#333333'}" stroke-width="0.2"/>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${source.width}mm" height="${source.height}mm" viewBox="0 0 ${source.width} ${source.height}" role="img" aria-label="${source.name} 裁成 ${count} 张 ${target.name} 的裁切标记"><title>${source.name} to ${count} x ${target.name} - print at 100%</title>${paths}</svg>`;
 }
 

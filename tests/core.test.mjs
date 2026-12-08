@@ -12,6 +12,43 @@ const part=(overrides={})=>cleanPart({kind:'R',value:'10k',footprint:'0603',...o
 const font=name=>{const b=fs.readFileSync(new URL('../assets/fonts/'+name,import.meta.url));return ot.parse(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));};
 const fonts=new FontEngine(font('BarlowSemiCondensed-Bold.ttf'),font('SMDLabelCJK-Regular.ttf'));
 
+test('Monochrome mode persists without losing category or per-part colors; old projects stay colored',()=>{
+  const project=seedProject();
+  project.settings.monochrome=true;project.settings.colors.R='#AABBCC';project.parts[0].color='#123456';
+  const restored=restoreProject(JSON.parse(JSON.stringify(project)));
+  assert.equal(restored.settings.monochrome,true);
+  assert.equal(restored.settings.colors.R,'#AABBCC');assert.equal(restored.parts[0].color,'#123456');
+  assert.equal(cleanSettings().monochrome,false);
+  assert.equal(cleanSettings({monochrome:'true'}).monochrome,false);
+  const colorSettings={...restored.settings,monochrome:false};
+  const original=renderPart(restored.parts[0],colorSettings,fonts);
+  renderPart(restored.parts[0],restored.settings,fonts);
+  assert.deepEqual(renderPart(restored.parts[0],colorSettings,fonts),original);
+});
+
+test('Monochrome artwork is strictly black/white, retaining reverse text, geometry and QR data',()=>{
+  const colors=svg=>new Set([...svg.matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})"/ig)].map(m=>m[1].toUpperCase()));
+  const geometry=svg=>svg.replace(/fill="#[0-9a-f]{6}"/ig,'fill=""');
+  const parts=seedProject().parts;
+  parts[0].color='#FFFFFF';parts[1].color='#FE12AB';parts[2].qrStyle='micro';parts[2].microText='323882';parts[3].noQr=true;
+  for(const color of [false,true])for(const labelMode of ['both','front','strip']){
+    const original=cleanSettings({color,labelMode,layout:'mixed'}),s={...original,monochrome:true},renderings=new Map();
+    for(const p of parts){
+      const before=renderPart(p,original,fonts),after=renderPart(p,s,fonts);renderings.set(p.id,after);
+      assert.deepEqual(colors(after.combined),new Set(['#FFFFFF','#000000']));
+      assert.equal(geometry(after.combined),geometry(before.combined));
+      assert.deepEqual(after.qrInfo,before.qrInfo);assert.deepEqual(after.issues,before.issues);
+      assert.match(after.front,/<path[^>]+fill="#FFFFFF"/);
+    }
+    const page=buildLayout(parts,s).pages[0];
+    for(const options of [{},{inline:true},{interactive:true,selected:parts[0].id}]){
+      const sheet=renderSheet(page,s,renderings,options);
+      assert.deepEqual(colors(sheet),new Set(['#FFFFFF','#000000']));
+      assert.match(sheet,/stroke="#000000" stroke-width="0.15"/);
+    }
+  }
+});
+
 test('Dropdowns retain all presets and put unique project values first',()=>{
   const parts=[{id:'current',feeder:18,supplier:'我的商店'},{id:'other',feeder:20,supplier:'元件之家',enabled:false},{feeder:'20.0',supplier:' 元件之家 '},{feeder:12,supplier:'淘宝'},{feeder:'',supplier:''}];
   for(const key of ['feeder','supplier']){

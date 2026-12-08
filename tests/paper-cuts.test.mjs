@@ -53,3 +53,12 @@ test('Printable sheets use source dimensions and never include the illustrated p
     assert.ok(cutSegments(plan,true).length>cutSegments(plan).length);
   }
 });
+
+test('Monochrome cutting guides use pure black strokes without moving cut marks',()=>{
+  for(const preset of CUT_PRESETS)for(const dashed of [false,true]){
+    const plan=cutPlan(preset.id),normal=renderCutSheet(plan,dashed),mono=renderCutSheet(plan,dashed,true);
+    assert.equal(mono,normal.replaceAll('#333333','#000000'));
+    assert.doesNotMatch(mono,/#333333/);
+    assert.match(mono,/stroke="#000000"/);
+  }
+});

@@ -21,7 +21,7 @@ export function paperOf(settings={}) {
   if(settings.paperSize==='custom')return {name:'自定义',width:number(settings.customWidth,210,20,2000),height:number(settings.customHeight,297,20,2000)};
   return Object.hasOwn(PAPERS,settings.paperSize)?PAPERS[settings.paperSize]:PAPERS.A4;
 }
-export const DEFAULT_SETTINGS = { paperSize:'A4', customWidth:210, customHeight:297, layout:'page', labelMode:'both', marginX:10, marginY:20, gutter:0.25, frontLength:11, stripLength:37, fontScale:1, marks:true, ruler:true, showQr:true, showSpec:true, showSupplier:true, color:true, colors:COLORS };
+export const DEFAULT_SETTINGS = { paperSize:'A4', customWidth:210, customHeight:297, layout:'page', labelMode:'both', marginX:10, marginY:20, gutter:0.25, frontLength:11, stripLength:37, fontScale:1, marks:true, ruler:true, showQr:true, showSpec:true, showSupplier:true, monochrome:false, color:true, colors:COLORS };
 export const uid = () => globalThis.crypto.randomUUID();
 export const classOf = kind => CLASSES[String(kind).toUpperCase()] || 'X';
 export const number = (v, fallback, min, max) => Number.isFinite(Number(v)) && String(v).trim() !== '' ? Math.min(max,Math.max(min,Number(v))) : fallback;
@@ -44,7 +44,7 @@ export function cleanSettings(s={}) {
   out.paperSize=s.paperSize==='custom'?'custom':paperOf(s).name;
   const limits={customWidth:[210,20,2000],customHeight:[297,20,2000],marginX:[10,3,40],marginY:[20,5,40],gutter:[.25,0,3],frontLength:[11,8,25],stripLength:[37,25,60],fontScale:[1,.7,1.4]};
   for(const [key,args] of Object.entries(limits)) out[key]=number(s[key],...args);
-  for(const k of ['marks','ruler','showQr','showSpec','showSupplier','color']) if(typeof s[k]==='boolean')out[k]=s[k];
+  for(const k of ['marks','ruler','showQr','showSpec','showSupplier','monochrome','color']) if(typeof s[k]==='boolean')out[k]=s[k];
   if(['page','row','mixed'].includes(s.layout))out.layout=s.layout;
   if(['both','front','strip'].includes(s.labelMode))out.labelMode=s.labelMode;
   for(const k of Object.keys(COLORS))if(/^#[0-9a-f]{6}$/i.test(s.colors?.[k]||''))out.colors[k]=s.colors[k];
