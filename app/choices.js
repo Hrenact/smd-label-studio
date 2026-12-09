@@ -1,3 +1,4 @@
+import {tr} from './i18n.js';
 // Editable fields with a full, explicit list. Native datalists filter away
 // presets when a value is already present, making alternatives hard to find.
 export function attachChoices(root,getOptions) {
@@ -20,7 +21,7 @@ export function attachChoices(root,getOptions) {
       row.setAttribute('role','option');row.setAttribute('aria-selected',String(option.value===input.value));
       if(index&&options[index-1].custom&&!option.custom)row.classList.add('preset-start');
       const label=document.createElement('span');label.textContent=option.label??(option.value+(input.name==='feeder'?' mm':''));row.append(label);
-      if(option.custom){const badge=document.createElement('small');badge.textContent='本工程';row.append(badge);}
+      if(option.custom){const badge=document.createElement('small');badge.textContent=tr('本工程');row.append(badge);}
       list.append(row);
     });
     control.removeAttribute('aria-activedescendant');list.hidden=false;list.scrollTop=0;

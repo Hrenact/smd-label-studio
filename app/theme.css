@@ -1,0 +1,67 @@
+.header-actions .theme-toggle{width:40px;min-height:40px;padding:0;flex:none}
+.theme-toggle svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.theme-toggle .theme-sun{display:none}
+button,input,select,textarea{transition-property:border-color,background-color,box-shadow,color}
+html[data-theme=dark] .theme-toggle .theme-moon{display:none}
+html[data-theme=dark] .theme-toggle .theme-sun{display:block}
+@media(pointer:coarse){.header-actions .theme-toggle{width:44px;min-height:44px}}
+
+/* Only the workbench changes appearance. Printable SVGs keep their own colors. */
+@media screen{
+  html[data-theme=dark]{
+    color-scheme:dark;color:var(--ink);background:#171717;
+    --ink:#e8e8e8;--muted:#aaaaaa;--line:#3b3b3b;
+    --green:#79d1be;--green-soft:#203c36;--red:#ffa1a1;--orange:#e9bc78;
+    --surface:#222222;--input:#191919;--hover:#303030;--label:#c2c2c2;
+  }
+  html[data-theme=dark] :is(.app-header,.sidebar,.floating-preview,.dialog,.dropdown,.choice-list){background:var(--surface)}
+  html[data-theme=dark] .floating-preview{box-shadow:0 6px 24px #0006}
+  html[data-theme=dark] :is(.button,.icon-button,.fields input,.fields select,.choice-select,.color-field input,.category-colors input,.dialog textarea),
+  html[data-theme=dark] select#zoom{
+    background-color:var(--input);border-color:var(--line);color:var(--ink);
+  }
+  html[data-theme=dark] :is(.button,.icon-button):hover:not(:disabled){background-color:var(--hover);border-color:#64867e}
+  html[data-theme=dark] .button.primary{background:var(--green);border-color:var(--green);color:#102b25;box-shadow:none}
+  html[data-theme=dark] .button.primary:hover:not(:disabled){background:#94dfce;border-color:#94dfce}
+  html[data-theme=dark] .brand-mark b{background:#102b25}
+  html[data-theme=dark] :is(.dropdown button,.part-row){background:transparent}
+  html[data-theme=dark] :is(.dropdown button:hover,.part-row:not(.selected):hover,.choice-toggle:hover,.choice-toggle[aria-expanded=true]){background:var(--hover)}
+  html[data-theme=dark] .part-row.selected{background:var(--green-soft);border-color:#518d7e}
+  html[data-theme=dark] :is(.fields label,.more-fields summary,.dialog summary,.choice-toggle,.choice-select .choice-chevron),
+  html[data-theme=dark] select#zoom{color:var(--label)}
+  html[data-theme=dark] :is(input,textarea)::placeholder{color:#929292;opacity:1}
+  html[data-theme=dark] :is(input,select,textarea):focus,
+  html[data-theme=dark] select#zoom:focus{border-color:var(--green);box-shadow:0 0 0 3px #79d1be22}
+  html[data-theme=dark] :is(.fields select,select#zoom){
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m4 5 3 3 3-3' stroke='%23c2c2c2' stroke-width='1.4' fill='none'/%3E%3C/svg%3E");
+  }
+  html[data-theme=dark] .choice-list{border-color:#4a625a;box-shadow:0 8px 24px #0006}
+  html[data-theme=dark] :is(.choice-list li:hover,.choice-list li.active){background:var(--green-soft);color:var(--green)}
+  html[data-theme=dark] .choice-list small{color:var(--muted)}
+  html[data-theme=dark] .sidebar-footer{background:var(--input);color:var(--muted)}
+  html[data-theme=dark] .preview-stage{background-color:#111111;background-image:radial-gradient(#66666660 .65px,transparent .65px);border-color:var(--line)}
+  html[data-theme=dark] .paper{box-shadow:0 4px 20px #0006;color-scheme:light}
+  html[data-theme=dark] .label-sample svg{box-shadow:0 0 0 1px #555555}
+  html[data-theme=dark] .part-drag-handle{color:#999999}
+  html[data-theme=dark] :is(.part-drag-handle:hover,.part-drag-handle:focus-visible){color:var(--green)}
+  html[data-theme=dark] .loading-state{color:#74818d}
+  html[data-theme=dark] .loading-state strong{color:#24323e}
+  html[data-theme=dark] .issue{color:#e9bc78}
+  html[data-theme=dark] .issue.error{color:var(--red)}
+  html[data-theme=dark] .issue.info{color:var(--muted)}
+  html[data-theme=dark] .job-message{background:#422c2a;color:#ffb4a9}
+  html[data-theme=dark] .job-message.warning{background:#3c3223;color:#edc786}
+  html[data-theme=dark] .text-button.danger{color:#edaaaa}
+  html[data-theme=dark] .character-context{background:#3b2d2a;color:#f0c1b1}
+  html[data-theme=dark] .fields input.character-target{background:#3c3223;border-color:#d4a767}
+  html[data-theme=dark] .fields input[aria-invalid=true]{background:#3e272b;border-color:#d98b91}
+  html[data-theme=dark] .field-character-note{color:#edc786}
+  html[data-theme=dark] :is(.app-footer,.app-footer a){color:var(--muted)}
+  html[data-theme=dark] .dialog::backdrop{background:#000000b3}
+  html[data-theme=dark] .file-drop{background:var(--input);border-color:#58766b}
+  html[data-theme=dark] .file-drop.dragging{background:var(--green-soft);border-color:var(--green)}
+  html[data-theme=dark] .cut-print-help{background:var(--green-soft);color:var(--ink)}
+  html[data-theme=dark] .cut-figure{background:var(--input)}
+  html[data-theme=dark] .cut-preset:has(input:checked){border-color:#518d7e}
+  html[data-theme=dark] .part-drag-ghost{background:var(--green-soft);box-shadow:0 5px 16px #0006}
+}

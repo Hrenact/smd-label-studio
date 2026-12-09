@@ -1,3 +1,4 @@
+import {tr} from './i18n.js';
 const NAMES = new Map([
   [0x0009,'制表符'],[0x000A,'换行符'],[0x000D,'回车符'],[0x0020,'空格'],
   [0x00A0,'不换行空格'],[0x00AD,'软连字符'],[0x034F,'组合字素连接符'],
@@ -15,7 +16,7 @@ export const FIELD_LABELS={value:'数值 / 型号',footprint:'封装',rating:'�
 export const unicodeCode = char => 'U+'+char.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
 export function characterName(char){
   const cp=char.codePointAt(0);
-  return NAMES.get(cp)||(/[\p{Cf}\p{Cc}\p{Zl}\p{Zp}]/u.test(char)?'不可见控制字符':/\p{M}/u.test(char)?'组合标记':cp>=0xD800&&cp<=0xDFFF?'未配对代理项':`“${char}”`);
+  return tr(NAMES.get(cp))||(/[\p{Cf}\p{Cc}\p{Zl}\p{Zp}]/u.test(char)?tr('不可见控制字符'):/\p{M}/u.test(char)?tr('组合标记'):cp>=0xD800&&cp<=0xDFFF?tr('未配对代理项'):`“${char}”`);
 }
 const visibleContext = (chars,index) => (index>10?'…':'')+chars.slice(Math.max(0,index-10),index+11).map((char,i)=>{
   const actual=Math.max(0,index-10)+i;
@@ -24,7 +25,7 @@ const visibleContext = (chars,index) => (index>10?'…':'')+chars.slice(Math.max
 
 // Positions are Unicode code points for people; start/end are UTF-16 offsets
 // for input.setSelectionRange(), including when an astral character precedes it.
-export function unsupportedIssues(text,missing,sources=[],fallbackLabel='文字'){
+export function unsupportedIssues(text,missing,sources=[],fallbackLabel=tr('文字')){
   const wanted=new Set(missing),issues=[];
   function inspect(value,fieldKey,fieldLabel){
     const chars=Array.from(value);let offset=0;
@@ -34,7 +35,7 @@ export function unsupportedIssues(text,missing,sources=[],fallbackLabel='文字'
         issues.push({level:'error',type:'unsupported-character',fieldKey,fieldLabel,character:char,codePoint,
           position:index+1,start:offset,end:offset+char.length,context:visibleContext(chars,index),
           removable:!!fieldKey&&['\u200B','\uFEFF'].includes(char),
-          message:`${fieldLabel}第 ${index+1} 个字符是字体不支持的${name}（${codePoint}）。`});
+          message:tr`${fieldLabel}第 ${index+1} 个字符是字体不支持的${name}（${codePoint}）。`});
       }
       offset+=char.length;
     });
